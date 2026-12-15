@@ -52,6 +52,25 @@ api = SaicApi(config)
 await api.login()  # SAIC now sends pushes for this account to `push`
 ```
 
+Each SAIC backend sends its pushes through its own iSmart app's Firebase
+project, and Google only delivers to a registration made under that project.
+Pass the app for the account's region (from 0.11.0):
+
+```python
+from saic_ismart_client_ng.push import push_app_for_region
+
+push = SaicPushClient(on_message=on_push, push_app=push_app_for_region(config.region))
+```
+
+The EU app (`mg-ismart-eu`) is the default and the only one confirmed so far.
+The AU/NZ app (`mg-ismart-au`, region `au`) is included but not yet confirmed;
+other regions get the EU app. Saved credentials registered under a different
+app are replaced at `start()`; log in again with the new `push_token`.
+
+The deviceId sent at login ends `###europecar`, as the EU Android app's does.
+Another region's app may use its own ending, which can be set with
+`SaicApiConfiguration(..., push_device_suffix="...")`.
+
 Things worth knowing:
 
 * SAIC allows one session per account, and push follows the most recent login.

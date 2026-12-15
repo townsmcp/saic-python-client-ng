@@ -26,17 +26,10 @@ from typing import Any
 import httpx
 
 from ._constants import (
-    FCM_ANDROID_CERT_SHA1,
-    FCM_ANDROID_PACKAGE,
-    FCM_API_KEY,
-    FCM_APP_ID,
-    FCM_APP_VERSION_CODE,
-    FCM_APP_VERSION_NAME,
     FCM_CLIENT_LIBRARY,
     FCM_GMSV,
     FCM_OSV,
     FCM_PLATFORM,
-    FCM_SENDER_ID,
     FCM_TARGET_VER,
     FIREBASE_APP_NAME,
     FIS_AUTH_TOKEN_URL,
@@ -45,6 +38,9 @@ from ._constants import (
     FIS_SDK_VERSION,
     GCM_CHECKIN_URL,
     GCM_REGISTER_URL,
+    PUSH_APP_EU,
+    PUSH_APPS,
+    PushApp,
 )
 from ._proto.android_checkin_pb2 import (  # pylint: disable=no-name-in-module
     DEVICE_ANDROID_OS,
@@ -74,6 +70,13 @@ class PushCredentials:
     token: str
     fid: str | None = None
     refresh_token: str | None = None
+    # Which iSmart app's Firebase project it was registered under (see
+    # PushApp.name). None for credentials saved before 0.11.0: the EU app.
+    app: str | None = None
+
+    @property
+    def push_app(self) -> PushApp:
+        return PUSH_APPS.get(self.app or "", PUSH_APP_EU)
 
     def as_dict(self) -> dict[str, str | None]:
         return asdict(self)
@@ -87,6 +90,7 @@ class PushCredentials:
                 token=str(data["token"]),
                 fid=data.get("fid"),
                 refresh_token=data.get("refresh_token"),
+                app=data.get("app"),
             )
         except (KeyError, TypeError) as ex:
             msg = f"Invalid saved credentials: {ex}"
@@ -95,7 +99,7 @@ class PushCredentials:
     def __repr__(self) -> str:
         # Never put the secrets in a log line by accident.
         return (
-            f"PushCredentials(android_id={self.android_id!r}, "
+            f"PushCredentials(android_id={self.android_id!r}, app={self.app!r}, "
             f"token={self.token[:12]}..., security_token=<hidden>)"
         )
 
@@ -105,10 +109,10 @@ def _firebase_app_name_hash() -> str:
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
-def _android_headers() -> dict[str, str]:
+def _android_headers(app: PushApp) -> dict[str, str]:
     return {
-        "X-Android-Package": FCM_ANDROID_PACKAGE,
-        "X-Android-Cert": FCM_ANDROID_CERT_SHA1,
+        "X-Android-Package": app.package,
+        "X-Android-Cert": app.cert_sha1,
     }
 
 
@@ -156,16 +160,18 @@ async def gcm_check_in(client: httpx.AsyncClient) -> tuple[str, str]:
     raise PushRegistrationError(msg)
 
 
-async def _fis_create_installation(client: httpx.AsyncClient) -> dict[str, Any]:
+async def _fis_create_installation(
+    client: httpx.AsyncClient, app: PushApp
+) -> dict[str, Any]:
     resp = await client.post(
-        FIS_INSTALLATIONS_URL,
+        FIS_INSTALLATIONS_URL.format(project=app.project_id),
         headers={
-            "x-goog-api-key": FCM_API_KEY,
+            "x-goog-api-key": app.api_key,
             "Content-Type": "application/json",
-            **_android_headers(),
+            **_android_headers(app),
         },
         json={
-            "appId": FCM_APP_ID,
+            "appId": app.app_id,
             "authVersion": "FIS_v2",
             "sdkVersion": FIS_SDK_VERSION,
         },
@@ -182,15 +188,15 @@ async def _fis_create_installation(client: httpx.AsyncClient) -> dict[str, Any]:
 
 
 async def _fis_generate_auth_token(
-    client: httpx.AsyncClient, fid: str, refresh_token: str
+    client: httpx.AsyncClient, app: PushApp, fid: str, refresh_token: str
 ) -> str:
     resp = await client.post(
-        FIS_AUTH_TOKEN_URL.format(fid=fid),
+        FIS_AUTH_TOKEN_URL.format(project=app.project_id, fid=fid),
         headers={
-            "x-goog-api-key": FCM_API_KEY,
+            "x-goog-api-key": app.api_key,
             "Content-Type": "application/json",
             "Authorization": f"FIS_v2 {refresh_token}",
-            **_android_headers(),
+            **_android_headers(app),
         },
         json={"installation": {"sdkVersion": FIS_SDK_VERSION}},
         timeout=_TIMEOUT,
@@ -201,41 +207,42 @@ async def _fis_generate_auth_token(
     return str(data["token"])
 
 
-def _register_fields(fid: str, auth_token: str) -> dict[str, str]:
+def _register_fields(app: PushApp, fid: str, auth_token: str) -> dict[str, str]:
     """Build the Firebase field set register3 needs to issue a routable token."""
     common = {
         "appid": fid,
-        "gmp_app_id": FCM_APP_ID,
+        "gmp_app_id": app.app_id,
         "Goog-Firebase-Installations-Auth": auth_token,
         "cliv": FCM_CLIENT_LIBRARY,
         "firebase-app-name-hash": _firebase_app_name_hash(),
-        "app_ver": FCM_APP_VERSION_CODE,
-        "app_ver_name": FCM_APP_VERSION_NAME,
+        "app_ver": app.version_code,
+        "app_ver_name": app.version_name,
         "osv": FCM_OSV,
         "gmsv": FCM_GMSV,
         "scope": "*",
         # The sender id, NOT the package name: the "differently routed token" trap.
-        "subtype": FCM_SENDER_ID,
+        "subtype": app.sender_id,
     }
     return {**common, **{f"X-{key}": value for key, value in common.items()}}
 
 
 async def _gcm_register(
     client: httpx.AsyncClient,
+    app: PushApp,
     android_id: str,
     security_token: str,
     fields: dict[str, str],
 ) -> str:
     body = {
-        "app": FCM_ANDROID_PACKAGE,
-        "X-subtype": FCM_SENDER_ID,
+        "app": app.package,
+        "X-subtype": app.sender_id,
         "device": android_id,
-        "sender": FCM_SENDER_ID,
-        "cert": FCM_ANDROID_CERT_SHA1,
+        "sender": app.sender_id,
+        "cert": app.cert_sha1,
         "gcm_ver": FCM_GMSV,
         "plat": FCM_PLATFORM,
-        "app_ver": FCM_APP_VERSION_CODE,
-        "app_ver_name": FCM_APP_VERSION_NAME,
+        "app_ver": app.version_code,
+        "app_ver_name": app.version_name,
         "osv": FCM_OSV,
         "target_ver": FCM_TARGET_VER,
         **fields,
@@ -248,7 +255,7 @@ async def _gcm_register(
                 headers={
                     "Authorization": f"AidLogin {android_id}:{security_token}",
                     "Content-Type": "application/x-www-form-urlencoded",
-                    **_android_headers(),
+                    **_android_headers(app),
                 },
                 data=body,
                 timeout=_TIMEOUT,
@@ -266,21 +273,30 @@ async def _gcm_register(
     raise PushRegistrationError(msg)
 
 
-async def register(client: httpx.AsyncClient) -> PushCredentials:
+async def register(
+    client: httpx.AsyncClient, app: PushApp = PUSH_APP_EU
+) -> PushCredentials:
     """Register a brand-new device identity and return its credentials.
 
     Always creates a new identity. A token that has been in use for days can
     stop receiving vehicle pushes, so callers re-register on a schedule rather
     than reusing credentials indefinitely.
+
+    ``app`` is the iSmart app whose Firebase project the account's SAIC
+    backend pushes through (see push_app_for_region); the EU app by default.
     """
     android_id, security_token = await gcm_check_in(client)
     try:
-        installation = await _fis_create_installation(client)
+        installation = await _fis_create_installation(client, app)
         fid = str(installation["fid"])
         refresh_token = str(installation["refreshToken"])
-        auth_token = await _fis_generate_auth_token(client, fid, refresh_token)
+        auth_token = await _fis_generate_auth_token(client, app, fid, refresh_token)
         token = await _gcm_register(
-            client, android_id, security_token, _register_fields(fid, auth_token)
+            client,
+            app,
+            android_id,
+            security_token,
+            _register_fields(app, fid, auth_token),
         )
     except httpx.HTTPError as ex:
         msg = f"Registration failed: {ex}"
@@ -291,22 +307,27 @@ async def register(client: httpx.AsyncClient) -> PushCredentials:
         token=token,
         fid=fid,
         refresh_token=refresh_token,
+        app=app.name,
     )
     logger.debug("Registered push identity %r", credentials)
     return credentials
 
 
 async def unregister(client: httpx.AsyncClient, credentials: PushCredentials) -> bool:
-    """Best-effort removal of a registration. Never raises; True if confirmed."""
+    """Best-effort removal of a registration. Never raises; True if confirmed.
+
+    Uses the app the credentials were registered under.
+    """
+    app = credentials.push_app
     confirmed = False
     try:
         if credentials.fid and credentials.refresh_token:
             resp = await client.delete(
-                FIS_DELETE_URL.format(fid=credentials.fid),
+                FIS_DELETE_URL.format(project=app.project_id, fid=credentials.fid),
                 headers={
                     "Authorization": f"FIS_v2 {credentials.refresh_token}",
-                    "x-goog-api-key": FCM_API_KEY,
-                    **_android_headers(),
+                    "x-goog-api-key": app.api_key,
+                    **_android_headers(app),
                 },
                 timeout=_TIMEOUT,
             )
@@ -319,14 +340,14 @@ async def unregister(client: httpx.AsyncClient, credentials: PushCredentials) ->
                         f"AidLogin {credentials.android_id}:{credentials.security_token}"
                     ),
                     "Content-Type": "application/x-www-form-urlencoded",
-                    **_android_headers(),
+                    **_android_headers(app),
                 },
                 data={
-                    "app": FCM_ANDROID_PACKAGE,
-                    "X-subtype": FCM_SENDER_ID,
+                    "app": app.package,
+                    "X-subtype": app.sender_id,
                     "device": credentials.android_id,
-                    "sender": FCM_SENDER_ID,
-                    "cert": FCM_ANDROID_CERT_SHA1,
+                    "sender": app.sender_id,
+                    "cert": app.cert_sha1,
                     "delete": "true",
                     "token": credentials.token,
                 },
