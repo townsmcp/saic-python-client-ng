@@ -15,6 +15,8 @@ class SaicApiConfiguration:
         sms_delivery_delay: float = 3.0,
         read_timeout: float = 5.0,
         push_token: str | None = None,
+        *,
+        push_device_suffix: str | None = None,
     ) -> None:
         self.__username = username
         self.__password = password
@@ -26,6 +28,9 @@ class SaicApiConfiguration:
         self.__sms_delivery_delay = sms_delivery_delay
         self.__read_timeout = read_timeout
         self.__push_token = push_token
+        # What follows ``###`` in the deviceId when logging in with a push
+        # token; None for the EU app's ``europecar`` (see push_binding).
+        self.__push_device_suffix = push_device_suffix
 
     @property
     def username(self) -> str:
@@ -76,3 +81,11 @@ class SaicApiConfiguration:
     @push_token.setter
     def push_token(self, value: str | None) -> None:
         self.__push_token = value or None
+
+    @property
+    def push_device_suffix(self) -> str | None:
+        return self.__push_device_suffix
+
+    @push_device_suffix.setter
+    def push_device_suffix(self, value: str | None) -> None:
+        self.__push_device_suffix = value or None

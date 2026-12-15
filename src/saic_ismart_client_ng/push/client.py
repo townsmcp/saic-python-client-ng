@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from ._constants import PUSH_APP_EU, PushApp
 from .mcs import ConnectionFactory, McsClient, McsMessage
 from .messages import PushMessage
 from .register import PushCredentials, PushRegistrationError, register, unregister
@@ -58,8 +59,12 @@ class SaicPushClient:
         http_client: httpx.AsyncClient | None = None,
         connect: ConnectionFactory | None = None,
         mcs_options: Mapping[str, Any] | None = None,
+        push_app: PushApp | None = None,
     ) -> None:
         self._on_message = on_message
+        # The iSmart app whose Firebase project the account's SAIC backend
+        # pushes through: push_app_for_region(config.region). EU by default.
+        self._push_app = push_app or PUSH_APP_EU
         self._on_state = on_connection_state
         self._on_credentials_rejected = on_credentials_rejected
         self._credentials = credentials
@@ -78,6 +83,10 @@ class SaicPushClient:
     @property
     def credentials(self) -> PushCredentials | None:
         return self._credentials
+
+    @property
+    def push_app(self) -> PushApp:
+        return self._push_app
 
     @property
     def token(self) -> str | None:
@@ -128,7 +137,7 @@ class SaicPushClient:
 
     async def register(self) -> PushCredentials:
         """Register a fresh device identity (does not touch a running connection)."""
-        self._credentials = await register(self._client())
+        self._credentials = await register(self._client(), self._push_app)
         self._registered_at = time.time()
         self._persistent_ids = []
         return self._credentials
@@ -137,7 +146,24 @@ class SaicPushClient:
         """Connect, registering first if there are no credentials yet.
 
         Raises :class:`PushRegistrationError` if registering fails.
+
+        Saved credentials registered under a different app's Firebase project
+        (the region changed, or they're from before 0.11.0 on a non-EU region)
+        can never receive this backend's pushes: a fresh identity is
+        registered instead, and the caller logs in to SAIC again with it.
         """
+        if (
+            self._credentials is not None
+            and self._credentials.push_app != self._push_app
+        ):
+            logger.info(
+                "Push credentials are for the %s app; registering for the %s app",
+                self._credentials.push_app.name,
+                self._push_app.name,
+            )
+            old = self._credentials
+            self._credentials = None
+            await unregister(self._client(), old)
         if self._credentials is None:
             await self.register()
         assert self._credentials is not None  # noqa: S101
