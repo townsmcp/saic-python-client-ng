@@ -14,6 +14,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from saic_ismart_client_ng.push_binding import (
+    PUSH_DEVICE_ID_SUFFIX,
+    PUSH_DEVICE_ID_SUFFIX_AU,
+)
+
 
 @dataclass(frozen=True)
 class PushApp:
@@ -28,6 +33,8 @@ class PushApp:
     cert_sha1: str  # SHA-1 of the app's signing certificate, upper-case hex
     version_code: str
     version_name: str
+    # The suffix the app sends after ``###`` in its login deviceId.
+    device_suffix: str = PUSH_DEVICE_ID_SUFFIX
 
     def __repr__(self) -> str:
         return f"PushApp({self.name!r}, project={self.project_id!r})"
@@ -44,6 +51,7 @@ PUSH_APP_EU = PushApp(
     cert_sha1="C833880727A139517CCC57F24B8EAB1710DC65AF",
     version_code="130",
     version_name="3.0.5",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX,
 )
 
 # MG iSmart (AU/NZ): com.saicmotor.iov.au 2.2.9 (80), from its APK (Dec 2026);
@@ -58,6 +66,7 @@ PUSH_APP_AU = PushApp(
     cert_sha1="83F41B484D97CCFC139610928E83758E6A0A0C3A",
     version_code="80",
     version_name="2.2.9",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX_AU,  # captured from its login, Dec 2026
 )
 
 PUSH_APPS = {app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU)}
