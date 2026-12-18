@@ -62,14 +62,16 @@ from saic_ismart_client_ng.push import push_app_for_region
 push = SaicPushClient(on_message=on_push, push_app=push_app_for_region(config.region))
 ```
 
-The EU app (`mg-ismart-eu`) is the default and the only one confirmed so far.
-The AU/NZ app (`mg-ismart-au`, region `au`) is included but not yet confirmed;
-other regions get the EU app. Saved credentials registered under a different
-app are replaced at `start()`; log in again with the new `push_token`.
+The EU app (`mg-ismart-eu`) is the default. The AU/NZ app (`mg-ismart-au`,
+region `au`) is confirmed working (Dec 2026); other regions get the EU app.
+Saved credentials registered under a different app are replaced at `start()`;
+log in again with the new `push_token`.
 
-The deviceId sent at login ends `###europecar`, as the EU Android app's does.
-Another region's app may use its own ending, which can be set with
-`SaicApiConfiguration(..., push_device_suffix="...")`.
+The deviceId sent at login ends with the region app's own suffix, as captured
+from each app's login: `###europecar` for the EU app, `###au` for the AU/NZ
+app. It is chosen from `SaicApiConfiguration.region`, and can be overridden
+with `SaicApiConfiguration(..., push_device_suffix="...")`, for example to try
+another region's app.
 
 Things worth knowing:
 

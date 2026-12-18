@@ -49,3 +49,37 @@ async def test_push_token_can_be_changed_between_logins() -> None:
     assert (await _login_body(config))["deviceId"] == "second###europecar"
     config.push_token = None
     assert (await _login_body(config))["deviceType"] == "0"
+
+
+@pytest.mark.asyncio
+async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
+    # Captured from the AU/NZ app's own login (Dec 2026): ``###au``.
+    config = SaicApiConfiguration(
+        "user@example.com", "password", region="au", push_token="abc:APA91xyz"
+    )
+    body = await _login_body(config)
+    assert body["deviceId"] == "abc:APA91xyz###au"
+    assert body["deviceType"] == "1"
+
+
+@pytest.mark.asyncio
+async def test_an_explicit_suffix_overrides_the_region() -> None:
+    config = SaicApiConfiguration(
+        "user@example.com",
+        "password",
+        region="au",
+        push_token="abc:APA91xyz",
+        push_device_suffix="europecar",
+    )
+    assert (await _login_body(config))["deviceId"] == "abc:APA91xyz###europecar"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("region", ["eu", "br", "th", "", None])
+async def test_other_regions_keep_the_eu_suffix(region: str | None) -> None:
+    config = SaicApiConfiguration(
+        "user@example.com", "password", region=region or "eu", push_token="t"
+    )
+    if region is None:
+        config = SaicApiConfiguration("user@example.com", "password", push_token="t")
+    assert (await _login_body(config))["deviceId"] == "t###europecar"

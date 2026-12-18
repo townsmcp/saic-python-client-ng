@@ -188,6 +188,31 @@ class TestSuffix:
     def test_cleaned(self, value: str | None, expected: str) -> None:
         assert push_device_id_suffix(value) == expected
 
+    @pytest.mark.parametrize(
+        ("region", "expected"),
+        [
+            ("au", "au"),
+            ("AU", "au"),
+            (" au ", "au"),
+            ("eu", "europecar"),
+            ("br", "europecar"),
+            (None, "europecar"),
+        ],
+    )
+    def test_region_default_when_not_set(
+        self, region: str | None, expected: str
+    ) -> None:
+        assert push_device_id_suffix(None, region) == expected
+        assert push_device_id_suffix("  ", region) == expected
+        assert push_device_id_suffix("#bad", region) == expected
+
+    def test_explicit_value_beats_region(self) -> None:
+        assert push_device_id_suffix("aucar", "au") == "aucar"
+
+    def test_each_app_carries_its_own_suffix(self) -> None:
+        assert PUSH_APP_EU.device_suffix == "europecar"
+        assert PUSH_APP_AU.device_suffix == "au"
+
     @pytest.mark.asyncio
     async def test_login_uses_it(self) -> None:
         config = SaicApiConfiguration(

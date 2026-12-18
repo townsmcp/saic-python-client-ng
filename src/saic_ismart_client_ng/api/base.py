@@ -67,7 +67,10 @@ class AbstractSaicApi:
         if push_token := self.__configuration.push_token:
             # Bind this session to a real FCM registration, exactly as the
             # Android app does, so SAIC sends real-time pushes to it.
-            suffix = push_device_id_suffix(self.__configuration.push_device_suffix)
+            suffix = push_device_id_suffix(
+                self.__configuration.push_device_suffix,
+                self.__configuration.region,
+            )
             device_id = f"{push_token}###{suffix}"
             device_type = PUSH_DEVICE_TYPE
         else:
