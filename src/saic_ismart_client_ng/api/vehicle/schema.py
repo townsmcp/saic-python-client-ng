@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from saic_ismart_client_ng.api.serialization_utils import decode_bytes
 
@@ -148,31 +148,28 @@ class VehicleStatusResp:
 
 @dataclass
 class VehicleStatusCacheResp:
-    """Reply of ``/vehicle/status/cache``: SAIC's stored copy of the car's status.
+    """Reply of /vehicle/status/cache: the last status SAIC stored for the car.
 
-    The iSmart app reads this once when it opens; the reply comes back in
-    about 0.2 s without the car being asked, so reading it doesn't wake the
-    car. The car updates the copy by itself: when plugged in, when a charge
-    starts, when switched off on arrival, and every few hours while parked
-    (seen on an MG S6 EV and an MG HS PHEV).
-
-    Kept loose on purpose: ``basicVehicleStatus`` and ``gpsPosition`` are the
-    fields exactly as SAIC sent them, so a field this library doesn't know
-    about is never dropped. ``basicVehicleStatus`` is a cut-down status (about
-    20 fields: lock, bonnet, boot, windows, tyre pressures, battery %
-    ``extendedData1``, charging flag ``extendedData2``, electric range,
-    odometer, engine, remote climate); there is no 12 V voltage, power mode,
-    doors or temperatures. The values aren't always right: treat
-    ``statusTime`` and the charging flag as the reliable parts.
+    Only a subset of basicVehicleStatus is populated, there is no
+    extendedVehicleStatus and gpsPosition has no speed or heading.
     """
 
-    basicVehicleStatus: dict[str, Any] | None = None
-    gpsPosition: dict[str, Any] | None = None
-    # When SAIC last heard from the car (epoch seconds).
+    # pylint: disable=import-outside-toplevel
+    from saic_ismart_client_ng.api.schema import GpsPosition  # noqa: PLC0415
+
+    basicVehicleStatus: BasicVehicleStatus | None = None
+    gpsPosition: GpsPosition | None = None
+    # When SAIC last heard from the car (epoch seconds)
     statusTime: int | None = None
-    # SAIC's own flag. It stays at 1 even with the car asleep for hours, so
-    # it doesn't tell whether the car is awake.
+    # SAIC's own flag. Reported to stay at 1 even while the car sleeps, so it
+    # does not tell whether the car is awake
     onlineStatus: int | None = None
+    # The reply's ``data`` exactly as SAIC sent it, including any field this
+    # library doesn't know about yet (the typed fields above drop those).
+    # Filled in by the API client; see ``KEEPS_RAW_DATA``.
+    raw_data: dict[str, Any] | None = field(default=None, repr=False)
+
+    KEEPS_RAW_DATA: ClassVar[bool] = True
 
 
 class RvcParamsId(Enum):
@@ -184,10 +181,17 @@ class RvcParamsId(Enum):
     UNK_6 = 6
     LOCK_ID = 7
     WINDOW_SUNROOF = 8
+    # The door windows follow the status model (driverWindow, passengerWindow,
+    # rearLeftWindow, rearRightWindow). The front pair is named by role, the
+    # rear pair by side. The WINDOW_2/3/4 names are the original ones, kept as
+    # aliases.
     WINDOW_DRIVER = 9
-    WINDOW_2 = 10
-    WINDOW_3 = 11
-    WINDOW_4 = 12
+    WINDOW_PASSENGER = 10
+    WINDOW_REAR_LEFT = 11
+    WINDOW_REAR_RIGHT = 12
+    WINDOW_2 = 10  # noqa: PIE796 - alias of WINDOW_PASSENGER
+    WINDOW_3 = 11  # noqa: PIE796 - alias of WINDOW_REAR_LEFT
+    WINDOW_4 = 12  # noqa: PIE796 - alias of WINDOW_REAR_RIGHT
     WINDOW_OPEN_CLOSE = 13
     # Heated seats are addressed by PHYSICAL side, not driver/passenger:
     # 17 is the front-left seat and 18 the front-right on both left- and

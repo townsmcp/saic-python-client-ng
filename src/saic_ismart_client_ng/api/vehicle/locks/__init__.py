@@ -46,8 +46,8 @@ class SaicVehicleLocksApi(SaicVehicleApi):
         request type 9 with a single parameter, 31 = 1 (open) or 2 (close),
         and no end-of-parameters marker. On that car both were accepted, the
         tailgate moved, and ``BasicVehicleStatus.bootStatus`` then read 1
-        (open) and 0 (closed). Cars without a power tailgate are expected to
-        refuse it; ``open_tailgate`` only releases the latch.
+        (open) and 0 (closed). Only the S6 EV has been checked; cars without a
+        power tailgate are expected to refuse it.
         """
         command = VehicleControlReq(
             rvc_req_type=RvcReqType.TAILGATE,

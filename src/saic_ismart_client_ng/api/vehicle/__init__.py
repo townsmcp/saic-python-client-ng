@@ -55,11 +55,10 @@ class SaicVehicleApi(AbstractSaicApi):
         )
 
     async def get_vehicle_status_cached(self, vin: str) -> VehicleStatusCacheResp:
-        """Read SAIC's stored copy of the car's last status, without waking it.
+        """Read the last status stored by SAIC, without waking the car.
 
-        A plain request to SAIC's server, as the iSmart app makes when it
-        opens -- not the "ask the car" request ``get_vehicle_status`` makes.
-        ``statusTime`` in the reply says when SAIC last heard from the car.
+        The reply is a reduced status. `statusTime` tells when SAIC last heard
+        from the car.
         """
         return await self.execute_api_call(
             "GET",

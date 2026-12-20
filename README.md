@@ -6,22 +6,35 @@ A Python package for interacting with the MG iSmart API.
 
 MG iSmart is the connectivity system in your MG car (MG5 MG4, ZS, MGS5, MGS6 ...).
 
+Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, password, **overrides)`.
+
+| Preset | `base_uri` | `region` | `tenant_id` | `device_app_id` |
+|---|---|---|---|---|
+| `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` |
+| `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` |
+| `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` |
+| `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` |
+| `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` |
+
+MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
+
 Supported functionality (partial list, check the code for more)
 
 * login
 * set alarm switches
 * get message list
 * get vehicle status
-* get cached vehicle status (SAIC's stored copy; does not wake the car)
+* get cached vehicle status (SAIC's stored copy; does not wake the car). `raw_data` holds the reply as SAIC sent it, including fields this library doesn't know yet
 * get charging status
 * lock vehicle
 * unlock vehicle
+* unlock the tailgate (releases the latch), or open and close a power tailgate
+* door windows: close, ventilate (open a few centimetres) or fully open
 * start rear window heating
 * stop rear window heating
 * remote climate
 * heated seats: each seat on its own, front and rear, plus rear seat status
 * heated steering wheel
-* door windows: close, ventilate or fully open
 
 
 ## Push notifications
@@ -54,12 +67,13 @@ await api.login()  # SAIC now sends pushes for this account to `push`
 
 Each SAIC backend sends its pushes through its own iSmart app's Firebase
 project, and Google only delivers to a registration made under that project.
-Pass the app for the account's region (from 0.11.0):
+Pass the app for the account's login setup, which looks at its region and
+tenant (from 0.12.0; `push_app_for_region(region)` still works):
 
 ```python
-from saic_ismart_client_ng.push import push_app_for_region
+from saic_ismart_client_ng.push import push_app_for_configuration
 
-push = SaicPushClient(on_message=on_push, push_app=push_app_for_region(config.region))
+push = SaicPushClient(on_message=on_push, push_app=push_app_for_configuration(config))
 ```
 
 The EU app (`mg-ismart-eu`) is the default. The AU/NZ app (`mg-ismart-au`,
@@ -69,9 +83,12 @@ log in again with the new `push_token`.
 
 The deviceId sent at login ends with the region app's own suffix, as captured
 from each app's login: `###europecar` for the EU app, `###au` for the AU/NZ
-app. It is chosen from `SaicApiConfiguration.region`, and can be overridden
-with `SaicApiConfiguration(..., push_device_suffix="...")`, for example to try
-another region's app.
+app. It is chosen from `SaicApiConfiguration.region` and `.tenant_id` (so
+another brand on the same region, such as MAXUS Europe, can get its own app
+once captured), and can be overridden with
+`SaicApiConfiguration(..., push_device_suffix="...")`, for example to try
+another region's app. Without a push token, login sends upstream's
+`device_app_id` as before.
 
 Things worth knowing:
 
@@ -118,8 +135,16 @@ Every error is a `SaicApiException` (or a subclass). Besides the message text, i
 
 ## Prerequisites
 
-You have an iSmart account (can be created in the iSmart app)
+You have an iSMART account (can be created in the iSMART app)
+
+## Errors
+
+Every error is a `SaicApiException` (or a subclass). Besides the message text, it carries SAIC's reply as separate values, so you don't need to parse the text:
+
+* `return_code`: SAIC's numeric code (see `SaicReturnCode`), or `None`
+* `saic_message`: the message on its own
+* checks for the common cases: `is_vehicle_unreachable` (code 4), `is_request_rejected` (code 8), `is_vehicle_not_locked`, `is_logged_out` and `is_unexpected_failure`
 
 ## Credit
 
-This is a maintained fork of [SAIC-iSmart-API/saic-python-client-ng](https://github.com/SAIC-iSmart-API/saic-python-client-ng) by Giovanni Condello, used by the [mg-saic-ha](https://github.com/townsmcp/mg-saic-ha) Home Assistant integration. Licensed under MIT; see [LICENSE](LICENSE).
+This is a maintained fork of [SAIC-iSmart-API/saic-python-client-ng](https://github.com/SAIC-iSmart-API/saic-python-client-ng) by Giovanni Condello, used by the [mg-saic-ha](https://github.com/townsmcp/mg-saic-ha) Home Assistant integration. It's kept in line with upstream (0.12.0 matches upstream 0.16.2) and adds real-time push. Licensed under MIT; see [LICENSE](LICENSE).

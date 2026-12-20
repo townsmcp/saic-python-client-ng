@@ -283,7 +283,7 @@ async def register(
     than reusing credentials indefinitely.
 
     ``app`` is the iSmart app whose Firebase project the account's SAIC
-    backend pushes through (see push_app_for_region); the EU app by default.
+    backend pushes through (see push_app_for_configuration); the EU app by default.
     """
     android_id, security_token = await gcm_check_in(client)
     try:
