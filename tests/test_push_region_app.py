@@ -15,7 +15,7 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from saic_ismart_client_ng import SaicApi
+from saic_ismart_client_ng import SaicApi, push_binding
 from saic_ismart_client_ng.api.schema import LoginResp
 from saic_ismart_client_ng.model import SaicApiConfiguration
 from saic_ismart_client_ng.push import (
@@ -24,7 +24,9 @@ from saic_ismart_client_ng.push import (
     PUSH_APPS,
     PushCredentials,
     SaicPushClient,
+    _constants,
     _constants as constants,
+    push_app_for_configuration,
     push_app_for_region,
 )
 from saic_ismart_client_ng.push.register import register, unregister
@@ -231,3 +233,38 @@ class TestSuffix:
         await api.close()
         assert call.await_args is not None
         assert call.await_args.kwargs["form_body"]["deviceId"] == "abc:APA91xyz###aucar"
+
+
+class TestAppByTenantAndRegion:
+    """The app is chosen from the whole login setup (tenant and region).
+
+    So another brand's app on the same region (MAXUS Europe: tenant 590224,
+    region "eu") can be added.
+    """
+
+    def test_mg_presets_pick_their_region_app(self) -> None:
+        au = SaicApiConfiguration.mg_au("u@example.com", "p")
+        eu = SaicApiConfiguration.mg_eu("u@example.com", "p")
+        assert push_app_for_configuration(au) is PUSH_APP_AU
+        assert push_app_for_configuration(eu) is PUSH_APP_EU
+
+    def test_unknown_tenant_keeps_the_region_app(self) -> None:
+        maxus = SaicApiConfiguration.maxus_eu("u@example.com", "p")
+        assert push_app_for_configuration(maxus) is PUSH_APP_EU  # as before
+
+    def test_a_tenants_own_app_wins(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        fake = PUSH_APP_AU  # stands in for a future MAXUS app
+        monkeypatch.setitem(_constants.TENANT_PUSH_APPS, ("590224", "eu"), fake)
+        maxus = SaicApiConfiguration.maxus_eu("u@example.com", "p")
+        mg = SaicApiConfiguration.mg_eu("u@example.com", "p")
+        assert push_app_for_configuration(maxus) is fake
+        assert push_app_for_configuration(mg) is PUSH_APP_EU
+
+    def test_a_tenants_own_suffix_wins(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setitem(
+            push_binding.TENANT_DEVICE_ID_SUFFIXES, ("590224", "eu"), "maxuscar"
+        )
+        assert push_device_id_suffix(None, "eu", "590224") == "maxuscar"
+        assert push_device_id_suffix(None, "eu", "459771") == "europecar"
+        assert push_device_id_suffix(None, "eu") == "europecar"
+        assert push_device_id_suffix("forced", "eu", "590224") == "forced"

@@ -13,11 +13,16 @@ never the EU-registered token).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from saic_ismart_client_ng.push_binding import (
+    MG_TENANT_ID,
     PUSH_DEVICE_ID_SUFFIX,
     PUSH_DEVICE_ID_SUFFIX_AU,
 )
+
+if TYPE_CHECKING:
+    from saic_ismart_client_ng.model import SaicApiConfiguration
 
 
 @dataclass(frozen=True)
@@ -71,15 +76,37 @@ PUSH_APP_AU = PushApp(
 
 PUSH_APPS = {app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU)}
 
+# Apps of other tenants (brands), by (tenant id, region code). None known yet:
+# a MAXUS app (tenant 590224, region "eu") would go here once captured, so it
+# doesn't get the MG EU app.
+TENANT_PUSH_APPS: dict[tuple[str, str], PushApp] = {}
+
+
+def push_app_for(region: str | None, tenant_id: str | None = None) -> PushApp:
+    """Return the app whose Firebase project a SAIC backend pushes through.
+
+    Looked up by tenant and region (``SaicApiConfiguration.tenant_id`` and
+    ``.region``): a tenant's own app (``TENANT_PUSH_APPS``) wins, otherwise
+    the MG app for the region. Only the MG EU and AU apps are known; every
+    other region gets the EU app, which is what it had before.
+    """
+    key = (
+        (tenant_id or "").strip() or MG_TENANT_ID,
+        (region or "").strip().lower(),
+    )
+    if key in TENANT_PUSH_APPS:
+        return TENANT_PUSH_APPS[key]
+    return PUSH_APPS.get(key[1], PUSH_APP_EU)
+
+
+def push_app_for_configuration(configuration: SaicApiConfiguration) -> PushApp:
+    """``push_app_for`` for a login configuration (its region and tenant)."""
+    return push_app_for(configuration.region, configuration.tenant_id)
+
 
 def push_app_for_region(region: str | None) -> PushApp:
-    """Return the app whose Firebase project a SAIC backend region pushes through.
-
-    ``region`` is the SAIC region code (``SaicApiConfiguration.region``).
-    Only the EU and AU apps are known; every other region gets the EU app,
-    which is what it had before.
-    """
-    return PUSH_APPS.get((region or "").strip().lower(), PUSH_APP_EU)
+    """Return the MG app a SAIC backend region pushes through (see push_app_for)."""
+    return push_app_for(region)
 
 
 # --- The EU app's values by their old names (kept for compatibility) ---------

@@ -14,32 +14,56 @@ from __future__ import annotations
 PUSH_DEVICE_ID_SUFFIX = "europecar"
 PUSH_DEVICE_ID_SUFFIX_AU = "au"
 
-# Suffix for each SAIC region code whose app is known. Other regions get the
+# The MG tenant (SaicApiConfiguration's default). Another brand's app on the
+# same region, e.g. MAXUS Europe (tenant 590224, region "eu"), would be a
+# different app, so apps are looked up by tenant as well as region.
+MG_TENANT_ID = "459771"
+
+# Suffix for each SAIC region code whose MG app is known. Other regions get the
 # EU app's, which is what they had before.
 REGION_DEVICE_ID_SUFFIXES = {
     "eu": PUSH_DEVICE_ID_SUFFIX,
     "au": PUSH_DEVICE_ID_SUFFIX_AU,
 }
 
-
-def region_device_id_suffix(region: str | None) -> str:
-    """Return the known deviceId suffix for a SAIC region code (else the EU one)."""
-    return REGION_DEVICE_ID_SUFFIXES.get(
-        (region or "").strip().lower(), PUSH_DEVICE_ID_SUFFIX
-    )
+# Suffix by (tenant id, region code), for apps of other tenants (brands). None
+# known yet: a MAXUS app's would go here once captured.
+TENANT_DEVICE_ID_SUFFIXES: dict[tuple[str, str], str] = {}
 
 
-def push_device_id_suffix(suffix: str | None, region: str | None = None) -> str:
+def _norm_region(region: str | None) -> str:
+    return (region or "").strip().lower()
+
+
+def _norm_tenant(tenant_id: str | None) -> str:
+    return (tenant_id or "").strip() or MG_TENANT_ID
+
+
+def region_device_id_suffix(region: str | None, tenant_id: str | None = None) -> str:
+    """Return the known deviceId suffix for a region (and tenant), else the EU one.
+
+    A tenant's own entry (``TENANT_DEVICE_ID_SUFFIXES``) wins; otherwise the MG
+    app's for the region.
+    """
+    key = (_norm_tenant(tenant_id), _norm_region(region))
+    if key in TENANT_DEVICE_ID_SUFFIXES:
+        return TENANT_DEVICE_ID_SUFFIXES[key]
+    return REGION_DEVICE_ID_SUFFIXES.get(key[1], PUSH_DEVICE_ID_SUFFIX)
+
+
+def push_device_id_suffix(
+    suffix: str | None, region: str | None = None, tenant_id: str | None = None
+) -> str:
     """Return the deviceId suffix to log in with.
 
     ``suffix`` if usable (an explicit override, e.g. for testing another
-    region's app); otherwise the region's own suffix
-    (``region_device_id_suffix``). Spaces are dropped; a value containing
-    ``#`` (the separator) or nothing usable counts as not set.
+    region's app); otherwise the app's own (``region_device_id_suffix``).
+    Spaces are dropped; a value containing ``#`` (the separator) or nothing
+    usable counts as not set.
     """
     value = "".join((suffix or "").split())
     if not value or "#" in value:
-        return region_device_id_suffix(region)
+        return region_device_id_suffix(region, tenant_id)
     return value
 
 

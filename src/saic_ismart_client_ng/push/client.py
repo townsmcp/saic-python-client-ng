@@ -63,7 +63,7 @@ class SaicPushClient:
     ) -> None:
         self._on_message = on_message
         # The iSmart app whose Firebase project the account's SAIC backend
-        # pushes through: push_app_for_region(config.region). EU by default.
+        # pushes through: push_app_for_configuration(config). EU by default.
         self._push_app = push_app or PUSH_APP_EU
         self._on_state = on_connection_state
         self._on_credentials_rejected = on_credentials_rejected

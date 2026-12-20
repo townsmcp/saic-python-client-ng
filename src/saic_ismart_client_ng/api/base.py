@@ -8,7 +8,6 @@ from typing import (
     Any,
     ClassVar,
     Protocol,
-    TypeVar,
 )
 
 import dacite
@@ -39,9 +38,21 @@ if TYPE_CHECKING:
         # the most reliable way to ascertain that something is a dataclass
         __dataclass_fields__: ClassVar[dict[str, Any]]
 
-    T = TypeVar("T", bound=IsDataclass)
 
 logger = logging.getLogger(__name__)
+
+
+def _from_data[T: IsDataclass](data_class: type[T], data: Any) -> T:
+    """Build the reply's dataclass from SAIC's ``data``.
+
+    A class with ``KEEPS_RAW_DATA`` also gets ``data`` itself in ``raw_data``,
+    so fields the typed ones don't know about aren't lost (e.g.
+    VehicleStatusCacheResp).
+    """
+    result = dacite.from_dict(data_class, data)
+    if getattr(data_class, "KEEPS_RAW_DATA", False) and isinstance(data, dict):
+        result.raw_data = data  # type: ignore[attr-defined]
+    return result
 
 
 class AbstractSaicApi:
@@ -70,6 +81,7 @@ class AbstractSaicApi:
             suffix = push_device_id_suffix(
                 self.__configuration.push_device_suffix,
                 self.__configuration.region,
+                self.__configuration.tenant_id,
             )
             device_id = f"{push_token}###{suffix}"
             device_type = PUSH_DEVICE_TYPE
@@ -78,7 +90,7 @@ class AbstractSaicApi:
                 "simulator*********************************************"
                 + str(int(datetime.datetime.now().timestamp()))
             )
-            device_id = f"{firebase_device_id}###com.saicmotor.europecar"
+            device_id = f"{firebase_device_id}###{self.__configuration.device_app_id}"
             device_type = "0"  # 2 for huawei
         form_body = {
             "grant_type": "password",
@@ -125,7 +137,7 @@ class AbstractSaicApi:
         )
         return result
 
-    async def execute_api_call(
+    async def execute_api_call[T: IsDataclass](
         self,
         method: str,
         path: str,
@@ -151,7 +163,7 @@ class AbstractSaicApi:
             raise SaicApiException(msg)
         return result
 
-    async def execute_api_call_with_optional_result(
+    async def execute_api_call_with_optional_result[T: IsDataclass](
         self,
         method: str,
         path: str,
@@ -193,7 +205,7 @@ class AbstractSaicApi:
             allow_null_body=True,
         )
 
-    async def __execute_api_call(
+    async def __execute_api_call[T: IsDataclass](
         self,
         method: str,
         path: str,
@@ -224,7 +236,7 @@ class AbstractSaicApi:
             msg = f"API call {method} {path} failed unexpectedly"
             raise SaicApiException(msg, return_code=500) from e
 
-    async def execute_api_call_with_event_id(
+    async def execute_api_call_with_event_id[T: IsDataclass](
         self,
         method: str,
         path: str,
@@ -268,7 +280,7 @@ class AbstractSaicApi:
             delay=delay,
         )
 
-    async def __execute_api_call_with_event_id(
+    async def __execute_api_call_with_event_id[T: IsDataclass](
         self,
         method: str,
         path: str,
@@ -300,7 +312,7 @@ class AbstractSaicApi:
 
         return await execute_api_call_with_event_id_inner(event_id="0")
 
-    async def __deserialize(
+    async def __deserialize[T: IsDataclass](
         self,
         request: httpx.Request,
         response: httpx.Response,
@@ -360,7 +372,7 @@ class AbstractSaicApi:
             if data_class is None:
                 return None
             if "data" in json_data:
-                return dacite.from_dict(data_class, json_data["data"])
+                return _from_data(data_class, json_data["data"])
             if allow_null_body:
                 return None
             msg = (
