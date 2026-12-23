@@ -14,7 +14,14 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` |
 | `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` |
 | `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` |
+| `mg_il()` | `https://gateway-mg-il.soimt.com/api.app/v1/` | `il` | `459771` | `com.saicmotor.europecar` |
+| `mg_mx()` | `https://gateway-mg-use.soimt.com/api.app/v1/` | `use` | `459771` | `com.saicmotor.europecar` |
+| `mg_gcc()` | `https://gateway-mg-gcc.soimt.com/api.app/v1/` | `gcc` | `459771` | `com.saicmotor.europecar` |
+| `mg_za()` | `https://gateway-mg-za.soimt.com/api.app/v1/` | `za` | `459771` | `com.saicmotor.europecar` |
+| `mg_id()` | `https://gateway-mg-id.soimt.com/api.app/v1/` | `id` | `459771` | `com.saicmotor.europecar` |
 | `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` |
+
+The `mg_il()`, `mg_mx()`, `mg_gcc()`, `mg_za()` and `mg_id()` servers come from MG's own country lookup (December 2026). Mexico, the Gulf, southern Africa and Indonesia haven't been tested with a real account yet. `mg_br()` also serves most of Latin America, `mg_gcc()` the Middle East and North Africa, and `mg_za()` southern and eastern Africa.
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
@@ -79,7 +86,8 @@ push = SaicPushClient(on_message=on_push, push_app=push_app_for_configuration(co
 The EU app (`mg-ismart-eu`) is the default. The AU/NZ app (`mg-ismart-au`,
 region `au`) is confirmed working (Dec 2026). From 0.13.0 the Latin America app
 (`mg-ismart-latam-android`, region `br`) and the Israel app (`mg-ismart-israel`,
-region `il`) are included, not yet confirmed on a car; other regions get the EU
+region `il`) are included, not yet confirmed on a car, and from 0.14.0 Mexico
+(region `use`) uses the Latin America app; other regions get the EU
 app.
 Saved credentials registered under a different app are replaced at `start()`;
 log in again with the new `push_token`.

@@ -111,6 +111,11 @@ PUSH_APPS = {
     app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU, PUSH_APP_BR, PUSH_APP_IL)
 }
 
+# The MG app for each region code. PUSH_APPS is by app name, which is what saved
+# credentials hold; Mexico (region "use") has its own server but uses the LATAM
+# app (inferred: MG's country lookup gives it the same app number as Brazil).
+REGION_PUSH_APPS = {**PUSH_APPS, "use": PUSH_APP_BR}
+
 # Apps of other tenants (brands), by (tenant id, region code). None known yet:
 # a MAXUS app (tenant 590224, region "eu") would go here once captured, so it
 # doesn't get the MG EU app.
@@ -122,8 +127,8 @@ def push_app_for(region: str | None, tenant_id: str | None = None) -> PushApp:
 
     Looked up by tenant and region (``SaicApiConfiguration.tenant_id`` and
     ``.region``): a tenant's own app (``TENANT_PUSH_APPS``) wins, otherwise
-    the MG app for the region (``PUSH_APPS``: EU, AU, BR and IL). Every other
-    region gets the EU app, which is what it had before.
+    the MG app for the region (``REGION_PUSH_APPS``: EU, AU, BR, IL and
+    Mexico). Every other region gets the EU app, which is what it had before.
     """
     key = (
         (tenant_id or "").strip() or MG_TENANT_ID,
@@ -131,7 +136,7 @@ def push_app_for(region: str | None, tenant_id: str | None = None) -> PushApp:
     )
     if key in TENANT_PUSH_APPS:
         return TENANT_PUSH_APPS[key]
-    return PUSH_APPS.get(key[1], PUSH_APP_EU)
+    return REGION_PUSH_APPS.get(key[1], PUSH_APP_EU)
 
 
 def push_app_for_configuration(configuration: SaicApiConfiguration) -> PushApp:

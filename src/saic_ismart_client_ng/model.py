@@ -6,12 +6,18 @@ MG_EU_BASE_URI = "https://gateway-mg-eu.soimt.com/api.app/v1/"
 MG_AU_BASE_URI = "https://gateway-mg-au.soimt.com/api.app/v1/"
 MG_TR_BASE_URI = "https://gateway-mg-tr.soimt.com/api.app/v1/"
 MG_BR_BASE_URI = "https://gateway-mg-br.soimt.com/api.app/v1/"
+# From MG's own country lookup (opt-svc.soimt.com config/app, Dec 2026).
+MG_IL_BASE_URI = "https://gateway-mg-il.soimt.com/api.app/v1/"
+MG_MX_BASE_URI = "https://gateway-mg-use.soimt.com/api.app/v1/"
+MG_GCC_BASE_URI = "https://gateway-mg-gcc.soimt.com/api.app/v1/"
+MG_ZA_BASE_URI = "https://gateway-mg-za.soimt.com/api.app/v1/"
+MG_ID_BASE_URI = "https://gateway-mg-id.soimt.com/api.app/v1/"
 MAXUS_EU_BASE_URI = "https://gateway-maxus-eu.soimt.com/api.app/v1/"
 MAXUS_EU_TENANT_ID = "590224"
 MAXUS_EU_DEVICE_APP_ID = "com.saicmaxus.ismarteu"
 
 
-class SaicApiConfiguration:
+class SaicApiConfiguration:  # pylint: disable=too-many-public-methods
     # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
@@ -70,6 +76,43 @@ class SaicApiConfiguration:
         """Build the configuration for MG iSMART in Brazil (the "MG i-SMART LATAM" app)."""
         kwargs.setdefault("base_uri", MG_BR_BASE_URI)
         kwargs.setdefault("region", "br")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_il(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Israel."""
+        kwargs.setdefault("base_uri", MG_IL_BASE_URI)
+        kwargs.setdefault("region", "il")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_mx(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Mexico."""
+        kwargs.setdefault("base_uri", MG_MX_BASE_URI)
+        kwargs.setdefault("region", "use")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_gcc(
+        cls, username: str, password: str, **kwargs: Any
+    ) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in the Middle East and North Africa."""
+        kwargs.setdefault("base_uri", MG_GCC_BASE_URI)
+        kwargs.setdefault("region", "gcc")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_za(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in southern and eastern Africa."""
+        kwargs.setdefault("base_uri", MG_ZA_BASE_URI)
+        kwargs.setdefault("region", "za")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_id(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Indonesia."""
+        kwargs.setdefault("base_uri", MG_ID_BASE_URI)
+        kwargs.setdefault("region", "id")
         return cls(username, password, **kwargs)
 
     @classmethod

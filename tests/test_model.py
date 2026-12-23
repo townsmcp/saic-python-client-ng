@@ -67,6 +67,11 @@ class TestSaicApiConfiguration(unittest.TestCase):
             (SaicApiConfiguration.mg_au, "gateway-mg-au", "au"),
             (SaicApiConfiguration.mg_tr, "gateway-mg-tr", "tr"),
             (SaicApiConfiguration.mg_br, "gateway-mg-br", "br"),
+            (SaicApiConfiguration.mg_il, "gateway-mg-il", "il"),
+            (SaicApiConfiguration.mg_mx, "gateway-mg-use", "use"),
+            (SaicApiConfiguration.mg_gcc, "gateway-mg-gcc", "gcc"),
+            (SaicApiConfiguration.mg_za, "gateway-mg-za", "za"),
+            (SaicApiConfiguration.mg_id, "gateway-mg-id", "id"),
         ):
             config = factory("u", "p")
             assert config.base_uri == f"https://{host}.soimt.com/api.app/v1/"
