@@ -30,6 +30,9 @@ REGION_DEVICE_ID_SUFFIXES = {
     "au": PUSH_DEVICE_ID_SUFFIX_AU,
     "br": PUSH_DEVICE_ID_SUFFIX_BR,
     "il": PUSH_DEVICE_ID_SUFFIX_IL,
+    # Mexico has its own server, but MG's country lookup gives it the same app
+    # number as Brazil (3). Inferred from that; not captured.
+    "use": PUSH_DEVICE_ID_SUFFIX_BR,
 }
 
 # Suffix by (tenant id, region code), for apps of other tenants (brands). None

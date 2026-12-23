@@ -24,6 +24,7 @@ from saic_ismart_client_ng.push import (
     PUSH_APP_EU,
     PUSH_APP_IL,
     PUSH_APPS,
+    REGION_PUSH_APPS,
     PushCredentials,
     SaicPushClient,
     _constants,
@@ -69,8 +70,8 @@ class TestApps:
 
     def test_app_and_login_suffix_agree_for_every_region(self) -> None:
         # Registering as one app and logging in as another gets no pushes.
-        assert set(PUSH_APPS) == set(push_binding.REGION_DEVICE_ID_SUFFIXES)
-        for region, app in PUSH_APPS.items():
+        assert set(REGION_PUSH_APPS) == set(push_binding.REGION_DEVICE_ID_SUFFIXES)
+        for region, app in REGION_PUSH_APPS.items():
             assert app.device_suffix == push_device_id_suffix(None, region), region
 
     def test_every_app_is_complete(self) -> None:
@@ -96,7 +97,11 @@ class TestApps:
             ("eu", PUSH_APP_EU),
             ("br", PUSH_APP_BR),
             ("il", PUSH_APP_IL),
+            ("use", PUSH_APP_BR),  # Mexico: own server, LATAM app
             ("tr", PUSH_APP_EU),  # not known yet: what it had before
+            ("gcc", PUSH_APP_EU),
+            ("za", PUSH_APP_EU),
+            ("id", PUSH_APP_EU),
             (None, PUSH_APP_EU),
             ("", PUSH_APP_EU),
         ],
@@ -147,6 +152,13 @@ async def test_unregister_uses_the_app_it_was_registered_under() -> None:
     assert delete.method == "DELETE"
     assert "/projects/mg-ismart-au/installations/fb" in str(delete.url)
     assert delete.headers["x-goog-api-key"] == PUSH_APP_AU.api_key
+
+
+def test_a_mexican_registration_is_found_again_when_reloaded() -> None:
+    # Saved under the app's name ("br"), not the region code ("use").
+    app = push_app_for_region("use")
+    saved = PushCredentials("1", "2", "t", app=app.name)
+    assert PushCredentials.from_dict(saved.as_dict()).push_app is app
 
 
 def test_saved_credentials_keep_their_app() -> None:
@@ -221,6 +233,7 @@ class TestSuffix:
             ("eu", "europecar"),
             ("br", "sacar"),
             ("il", "israel"),
+            ("use", "sacar"),
             ("tr", "europecar"),
             (None, "europecar"),
         ],
