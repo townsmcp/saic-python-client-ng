@@ -77,13 +77,16 @@ push = SaicPushClient(on_message=on_push, push_app=push_app_for_configuration(co
 ```
 
 The EU app (`mg-ismart-eu`) is the default. The AU/NZ app (`mg-ismart-au`,
-region `au`) is confirmed working (Dec 2026); other regions get the EU app.
+region `au`) is confirmed working (Dec 2026). From 0.13.0 the Latin America app
+(`mg-ismart-latam-android`, region `br`) and the Israel app (`mg-ismart-israel`,
+region `il`) are included, not yet confirmed on a car; other regions get the EU
+app.
 Saved credentials registered under a different app are replaced at `start()`;
 log in again with the new `push_token`.
 
 The deviceId sent at login ends with the region app's own suffix, as captured
-from each app's login: `###europecar` for the EU app, `###au` for the AU/NZ
-app. It is chosen from `SaicApiConfiguration.region` and `.tenant_id` (so
+from each app's login: `###europecar` for the EU app, `###au` for AU/NZ,
+`###sacar` for Latin America and `###israel` for Israel. It is chosen from `SaicApiConfiguration.region` and `.tenant_id` (so
 another brand on the same region, such as MAXUS Europe, can get its own app
 once captured), and can be overridden with
 `SaicApiConfiguration(..., push_device_suffix="...")`, for example to try

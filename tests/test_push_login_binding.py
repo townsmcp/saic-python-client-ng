@@ -63,6 +63,20 @@ async def test_australian_region_logs_in_with_the_au_apps_suffix() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("region", "suffix"), [("br", "sacar"), ("il", "israel")])
+async def test_latin_america_and_israel_log_in_as_their_own_apps(
+    region: str, suffix: str
+) -> None:
+    # Captured from each app's own login (23 Dec 2026), deviceType 1.
+    config = SaicApiConfiguration(
+        "user@example.com", "password", region=region, push_token="abc:APA91xyz"
+    )
+    body = await _login_body(config)
+    assert body["deviceId"] == f"abc:APA91xyz###{suffix}"
+    assert body["deviceType"] == "1"
+
+
+@pytest.mark.asyncio
 async def test_an_explicit_suffix_overrides_the_region() -> None:
     config = SaicApiConfiguration(
         "user@example.com",
@@ -75,7 +89,7 @@ async def test_an_explicit_suffix_overrides_the_region() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("region", ["eu", "br", "th", "", None])
+@pytest.mark.parametrize("region", ["eu", "tr", "th", "", None])
 async def test_other_regions_keep_the_eu_suffix(region: str | None) -> None:
     config = SaicApiConfiguration(
         "user@example.com", "password", region=region or "eu", push_token="t"
