@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from ._constants import (
     PUSH_APP_AU,
+    PUSH_APP_BR,
     PUSH_APP_EU,
+    PUSH_APP_IL,
     PUSH_APPS,
     TENANT_PUSH_APPS,
     PushApp,
@@ -29,7 +31,9 @@ __all__ = [
     "MESSAGE_TYPE_VEHICLE_START",
     "PUSH_APPS",
     "PUSH_APP_AU",
+    "PUSH_APP_BR",
     "PUSH_APP_EU",
+    "PUSH_APP_IL",
     "TENANT_PUSH_APPS",
     "McsClient",
     "McsMessage",

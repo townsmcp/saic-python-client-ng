@@ -19,6 +19,8 @@ from saic_ismart_client_ng.push_binding import (
     MG_TENANT_ID,
     PUSH_DEVICE_ID_SUFFIX,
     PUSH_DEVICE_ID_SUFFIX_AU,
+    PUSH_DEVICE_ID_SUFFIX_BR,
+    PUSH_DEVICE_ID_SUFFIX_IL,
 )
 
 if TYPE_CHECKING:
@@ -74,7 +76,40 @@ PUSH_APP_AU = PushApp(
     device_suffix=PUSH_DEVICE_ID_SUFFIX_AU,  # captured from its login, Dec 2026
 )
 
-PUSH_APPS = {app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU)}
+# MG i-SMART LATAM: com.saicmotor.iov.sa 3.0.5 (23), from its APK (Dec 2026).
+# Serves the Brazilian backend (region "br"), which MG's own country lookup
+# gives for most of Latin America. Pushes not yet confirmed on a car.
+PUSH_APP_BR = PushApp(
+    name="br",
+    project_id="mg-ismart-latam-android",
+    sender_id="695902297299",
+    app_id="1:695902297299:android:5ee1f6762895bbb144c826",
+    api_key="AIzaSyAPOqHvlRudOFmi9KxuilxX0b0OCQIimFg",
+    package="com.saicmotor.iov.sa",
+    cert_sha1="39D1D857F37FC87566FFB4F64E5B39F25AF55D57",
+    version_code="23",
+    version_name="3.0.5",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX_BR,  # captured from its login, Dec 2026
+)
+
+# MG iSMART (Israel): com.mgismart.israel 2.0.4 (21), from its APK (Dec 2026).
+# Pushes not yet confirmed on a car.
+PUSH_APP_IL = PushApp(
+    name="il",
+    project_id="mg-ismart-israel",
+    sender_id="945627696796",
+    app_id="1:945627696796:android:4c3e75cc62e5c8a0e92759",
+    api_key="AIzaSyAsZR-U3anfUAtPn3IyBNjcUJglGAao3F8",
+    package="com.mgismart.israel",
+    cert_sha1="7833C94929F89E0E20FB3824DA81CAE820893108",
+    version_code="21",
+    version_name="2.0.4",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX_IL,  # captured from its login, Dec 2026
+)
+
+PUSH_APPS = {
+    app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU, PUSH_APP_BR, PUSH_APP_IL)
+}
 
 # Apps of other tenants (brands), by (tenant id, region code). None known yet:
 # a MAXUS app (tenant 590224, region "eu") would go here once captured, so it
@@ -87,8 +122,8 @@ def push_app_for(region: str | None, tenant_id: str | None = None) -> PushApp:
 
     Looked up by tenant and region (``SaicApiConfiguration.tenant_id`` and
     ``.region``): a tenant's own app (``TENANT_PUSH_APPS``) wins, otherwise
-    the MG app for the region. Only the MG EU and AU apps are known; every
-    other region gets the EU app, which is what it had before.
+    the MG app for the region (``PUSH_APPS``: EU, AU, BR and IL). Every other
+    region gets the EU app, which is what it had before.
     """
     key = (
         (tenant_id or "").strip() or MG_TENANT_ID,

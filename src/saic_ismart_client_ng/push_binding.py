@@ -11,8 +11,12 @@ from __future__ import annotations
 # suffix, captured from its login request:
 #   EU app (com.saicmotor.iov.europe): ``europecar`` (Nov 2026)
 #   AU/NZ app (com.saicmotor.iov.au 2.2.9): ``au`` (Dec 2026; pushes confirmed)
+#   LATAM app (com.saicmotor.iov.sa 3.0.5): ``sacar`` (Dec 2026)
+#   Israel app (com.mgismart.israel 2.0.4): ``israel`` (Dec 2026)
 PUSH_DEVICE_ID_SUFFIX = "europecar"
 PUSH_DEVICE_ID_SUFFIX_AU = "au"
+PUSH_DEVICE_ID_SUFFIX_BR = "sacar"
+PUSH_DEVICE_ID_SUFFIX_IL = "israel"
 
 # The MG tenant (SaicApiConfiguration's default). Another brand's app on the
 # same region, e.g. MAXUS Europe (tenant 590224, region "eu"), would be a
@@ -24,6 +28,8 @@ MG_TENANT_ID = "459771"
 REGION_DEVICE_ID_SUFFIXES = {
     "eu": PUSH_DEVICE_ID_SUFFIX,
     "au": PUSH_DEVICE_ID_SUFFIX_AU,
+    "br": PUSH_DEVICE_ID_SUFFIX_BR,
+    "il": PUSH_DEVICE_ID_SUFFIX_IL,
 }
 
 # Suffix by (tenant id, region code), for apps of other tenants (brands). None

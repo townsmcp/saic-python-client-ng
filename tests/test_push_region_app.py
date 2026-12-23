@@ -20,7 +20,9 @@ from saic_ismart_client_ng.api.schema import LoginResp
 from saic_ismart_client_ng.model import SaicApiConfiguration
 from saic_ismart_client_ng.push import (
     PUSH_APP_AU,
+    PUSH_APP_BR,
     PUSH_APP_EU,
+    PUSH_APP_IL,
     PUSH_APPS,
     PushCredentials,
     SaicPushClient,
@@ -53,6 +55,24 @@ class TestApps:
         assert PUSH_APP_AU.app_id.startswith("1:715882730607:android:")
         assert PUSH_APP_AU.cert_sha1 == "83F41B484D97CCFC139610928E83758E6A0A0C3A"
 
+    def test_the_latin_america_app(self) -> None:
+        assert PUSH_APP_BR.package == "com.saicmotor.iov.sa"
+        assert PUSH_APP_BR.project_id == "mg-ismart-latam-android"
+        assert PUSH_APP_BR.sender_id == "695902297299"
+        assert PUSH_APP_BR.cert_sha1 == "39D1D857F37FC87566FFB4F64E5B39F25AF55D57"
+
+    def test_the_israel_app(self) -> None:
+        assert PUSH_APP_IL.package == "com.mgismart.israel"
+        assert PUSH_APP_IL.project_id == "mg-ismart-israel"
+        assert PUSH_APP_IL.sender_id == "945627696796"
+        assert PUSH_APP_IL.cert_sha1 == "7833C94929F89E0E20FB3824DA81CAE820893108"
+
+    def test_app_and_login_suffix_agree_for_every_region(self) -> None:
+        # Registering as one app and logging in as another gets no pushes.
+        assert set(PUSH_APPS) == set(push_binding.REGION_DEVICE_ID_SUFFIXES)
+        for region, app in PUSH_APPS.items():
+            assert app.device_suffix == push_device_id_suffix(None, region), region
+
     def test_every_app_is_complete(self) -> None:
         for app in PUSH_APPS.values():
             assert re.fullmatch(r"AIza[0-9A-Za-z_-]{35}", app.api_key), app
@@ -74,7 +94,9 @@ class TestApps:
             ("au", PUSH_APP_AU),
             ("AU", PUSH_APP_AU),
             ("eu", PUSH_APP_EU),
-            ("br", PUSH_APP_EU),  # not known yet: what it had before
+            ("br", PUSH_APP_BR),
+            ("il", PUSH_APP_IL),
+            ("tr", PUSH_APP_EU),  # not known yet: what it had before
             (None, PUSH_APP_EU),
             ("", PUSH_APP_EU),
         ],
@@ -197,7 +219,9 @@ class TestSuffix:
             ("AU", "au"),
             (" au ", "au"),
             ("eu", "europecar"),
-            ("br", "europecar"),
+            ("br", "sacar"),
+            ("il", "israel"),
+            ("tr", "europecar"),
             (None, "europecar"),
         ],
     )
@@ -214,6 +238,8 @@ class TestSuffix:
     def test_each_app_carries_its_own_suffix(self) -> None:
         assert PUSH_APP_EU.device_suffix == "europecar"
         assert PUSH_APP_AU.device_suffix == "au"
+        assert PUSH_APP_BR.device_suffix == "sacar"
+        assert PUSH_APP_IL.device_suffix == "israel"
 
     @pytest.mark.asyncio
     async def test_login_uses_it(self) -> None:
