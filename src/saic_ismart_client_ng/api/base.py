@@ -16,12 +16,12 @@ import tenacity
 from tenacity import RetryCallState, retry_if_exception
 
 from saic_ismart_client_ng.api.schema import LoginResp
-from saic_ismart_client_ng.crypto_utils import sha1_hex_digest
 from saic_ismart_client_ng.exceptions import (
     SaicApiException,
     SaicApiRetryException,
     SaicLogoutException,
 )
+from saic_ismart_client_ng.login_format import login_format_for
 from saic_ismart_client_ng.net.client import SaicApiClient
 from saic_ismart_client_ng.push_binding import PUSH_DEVICE_TYPE, push_device_id_suffix
 
@@ -70,10 +70,13 @@ class AbstractSaicApi:
         await self.__api_client.close()
 
     async def login(self) -> LoginResp:
+        login_format = login_format_for(
+            self.__configuration.region, self.__configuration.tenant_id
+        )
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
-            "Authorization": "Basic c3dvcmQ6c3dvcmRfc2VjcmV0",
+            "Authorization": login_format.authorization,
         }
         if push_token := self.__configuration.push_token:
             # Bind this session to a real FCM registration, exactly as the
@@ -95,18 +98,22 @@ class AbstractSaicApi:
         form_body = {
             "grant_type": "password",
             "username": self.__configuration.username,
-            "password": sha1_hex_digest(self.__configuration.password),
+            "password": login_format.encode_password(self.__configuration.password),
             "scope": "all",
             "deviceId": device_id,
             "deviceType": device_type,
-            "language": "EN",
         }
+        if login_format.language is not None:
+            form_body["language"] = login_format.language
 
         if self.__configuration.username_is_email:
             form_body.update({"loginType": "2"})
         elif self.__configuration.phone_country_code is not None:
             form_body.update(
                 {
+                    "username": login_format.phone_number(
+                        self.__configuration.username
+                    ),
                     "loginType": "1",
                     "countryCode": self.__configuration.phone_country_code,
                 }
