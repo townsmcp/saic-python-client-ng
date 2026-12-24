@@ -13,6 +13,7 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `mg_eu()` | `https://gateway-mg-eu.soimt.com/api.app/v1/` | `eu` | `459771` | `com.saicmotor.europecar` |
 | `mg_au()` | `https://gateway-mg-au.soimt.com/api.app/v1/` | `au` | `459771` | `com.saicmotor.europecar` |
 | `mg_tr()` | `https://gateway-mg-tr.soimt.com/api.app/v1/` | `tr` | `459771` | `com.saicmotor.europecar` |
+| `mg_th()` | `https://gateway-mg-th.soimt.com/api.app/v1/` | `th` | `459771` | `com.saicmotor.ismartthai` |
 | `mg_br()` | `https://gateway-mg-br.soimt.com/api.app/v1/` | `br` | `459771` | `com.saicmotor.europecar` |
 | `mg_il()` | `https://gateway-mg-il.soimt.com/api.app/v1/` | `il` | `459771` | `com.saicmotor.europecar` |
 | `mg_mx()` | `https://gateway-mg-use.soimt.com/api.app/v1/` | `use` | `459771` | `com.saicmotor.europecar` |
@@ -22,6 +23,16 @@ Presets are classmethods on `SaicApiConfiguration`. Each takes `(username, passw
 | `maxus_eu()` | `https://gateway-maxus-eu.soimt.com/api.app/v1/` | `eu` | `590224` | `com.saicmaxus.ismarteu` |
 
 The `mg_il()`, `mg_mx()`, `mg_gcc()`, `mg_za()` and `mg_id()` servers come from MG's own country lookup (December 2026). Mexico, the Gulf, southern Africa and Indonesia haven't been tested with a real account yet. `mg_br()` also serves most of Latin America, `mg_gcc()` the Middle East and North Africa, and `mg_za()` southern and eastern Africa.
+
+Thailand logs in differently from the other regions, and from 0.15.0 the library handles that for region `th`: the Thai app's own login header, the password in base64 instead of SHA-1, and phone numbers sent with their leading 0. The app only logs in with a phone number:
+
+```python
+config = SaicApiConfiguration.mg_th(
+    "0812345678", "password", username_is_email=False, phone_country_code="66"
+)
+```
+
+This matches a login captured from the Thai app (December 2026), but hasn't been tested with a real account yet.
 
 MAXUS Europe vehicles use the same API. The `maxus_eu()` values were confirmed by a live traffic capture of the MAXUS app.
 
@@ -87,14 +98,18 @@ The EU app (`mg-ismart-eu`) is the default. The AU/NZ app (`mg-ismart-au`,
 region `au`) is confirmed working (Dec 2026). From 0.13.0 the Latin America app
 (`mg-ismart-latam-android`, region `br`) and the Israel app (`mg-ismart-israel`,
 region `il`) are included, not yet confirmed on a car, and from 0.14.0 Mexico
-(region `use`) uses the Latin America app; other regions get the EU
-app.
+(region `use`) uses the Latin America app. From 0.15.0 the Turkey app
+(`mg-ismart-turkey`, region `tr`) and the Thailand app (`mg-thailand-e0ceb`,
+region `th`) are included too, also not yet confirmed on a car. Other regions
+get the EU app.
 Saved credentials registered under a different app are replaced at `start()`;
 log in again with the new `push_token`.
 
 The deviceId sent at login ends with the region app's own suffix, as captured
 from each app's login: `###europecar` for the EU app, `###au` for AU/NZ,
-`###sacar` for Latin America and `###israel` for Israel. It is chosen from `SaicApiConfiguration.region` and `.tenant_id` (so
+`###sacar` for Latin America, `###israel` for Israel, `###turkey` for Turkey
+and `###AndroidThaiBom3` for Thailand. It is chosen from
+`SaicApiConfiguration.region` and `.tenant_id` (so
 another brand on the same region, such as MAXUS Europe, can get its own app
 once captured), and can be overridden with
 `SaicApiConfiguration(..., push_device_suffix="...")`, for example to try
@@ -158,4 +173,4 @@ Every error is a `SaicApiException` (or a subclass). Besides the message text, i
 
 ## Credit
 
-This is a maintained fork of [SAIC-iSmart-API/saic-python-client-ng](https://github.com/SAIC-iSmart-API/saic-python-client-ng) by Giovanni Condello, used by the [mg-saic-ha](https://github.com/townsmcp/mg-saic-ha) Home Assistant integration. It's kept in line with upstream (0.12.0 matches upstream 0.16.2) and adds real-time push. Licensed under MIT; see [LICENSE](LICENSE).
+This is a maintained fork of [SAIC-iSmart-API/saic-python-client-ng](https://github.com/SAIC-iSmart-API/saic-python-client-ng) by Giovanni Condello, used by the [mg-saic-ha](https://github.com/townsmcp/mg-saic-ha) Home Assistant integration. It's kept in line with upstream (0.12.0 matches upstream 0.16.2) and adds real-time push. The Thai login builds on work by Tan Suwandecha ([upstream #72](https://github.com/SAIC-iSmart-API/saic-python-client-ng/pull/72)). Licensed under MIT; see [LICENSE](LICENSE).

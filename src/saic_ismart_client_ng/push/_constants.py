@@ -21,6 +21,8 @@ from saic_ismart_client_ng.push_binding import (
     PUSH_DEVICE_ID_SUFFIX_AU,
     PUSH_DEVICE_ID_SUFFIX_BR,
     PUSH_DEVICE_ID_SUFFIX_IL,
+    PUSH_DEVICE_ID_SUFFIX_TH,
+    PUSH_DEVICE_ID_SUFFIX_TR,
 )
 
 if TYPE_CHECKING:
@@ -107,8 +109,46 @@ PUSH_APP_IL = PushApp(
     device_suffix=PUSH_DEVICE_ID_SUFFIX_IL,  # captured from its login, Dec 2026
 )
 
+# MG iSMART (Turkey): com.mgismart.turkeyapp 2.0.3 (10), from its APK (Dec 2026).
+# Pushes not yet confirmed on a car.
+PUSH_APP_TR = PushApp(
+    name="tr",
+    project_id="mg-ismart-turkey",
+    sender_id="672451647285",
+    app_id="1:672451647285:android:060257e1a8f01de2989e7c",
+    api_key="AIzaSyDg83kVvv1JZoItDFFgPMrtp6TohkwB-8o",
+    package="com.mgismart.turkeyapp",
+    cert_sha1="001A8F7A21654033B617980E703A3629CD2811D3",
+    version_code="10",
+    version_name="2.0.3",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX_TR,  # captured from its login, Dec 2026
+)
+
+# MG Thailand: com.saicmotor.ismartthai 2.0.6 (94), from its APK (Dec 2026).
+# Pushes not yet confirmed on a car.
+PUSH_APP_TH = PushApp(
+    name="th",
+    project_id="mg-thailand-e0ceb",
+    sender_id="870733941442",
+    app_id="1:870733941442:android:062c8502329626caa1895b",
+    api_key="AIzaSyCRWSwEgB-rfgnzHOvf8N5JeT0cRKfEyqQ",
+    package="com.saicmotor.ismartthai",
+    cert_sha1="DD9E30C1EB0AA5A9BC34121604B78488D206FD48",
+    version_code="94",
+    version_name="2.0.6",
+    device_suffix=PUSH_DEVICE_ID_SUFFIX_TH,  # captured from its login, Dec 2026
+)
+
 PUSH_APPS = {
-    app.name: app for app in (PUSH_APP_EU, PUSH_APP_AU, PUSH_APP_BR, PUSH_APP_IL)
+    app.name: app
+    for app in (
+        PUSH_APP_EU,
+        PUSH_APP_AU,
+        PUSH_APP_BR,
+        PUSH_APP_IL,
+        PUSH_APP_TR,
+        PUSH_APP_TH,
+    )
 }
 
 # The MG app for each region code. PUSH_APPS is by app name, which is what saved
@@ -127,8 +167,8 @@ def push_app_for(region: str | None, tenant_id: str | None = None) -> PushApp:
 
     Looked up by tenant and region (``SaicApiConfiguration.tenant_id`` and
     ``.region``): a tenant's own app (``TENANT_PUSH_APPS``) wins, otherwise
-    the MG app for the region (``REGION_PUSH_APPS``: EU, AU, BR, IL and
-    Mexico). Every other region gets the EU app, which is what it had before.
+    the MG app for the region (``REGION_PUSH_APPS``: EU, AU, BR, IL,
+    TR, TH and Mexico). Every other region gets the EU app, which is what it had before.
     """
     key = (
         (tenant_id or "").strip() or MG_TENANT_ID,

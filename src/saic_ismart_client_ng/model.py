@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from saic_ismart_client_ng.login_format import login_format_for
+
 MG_EU_BASE_URI = "https://gateway-mg-eu.soimt.com/api.app/v1/"
 MG_AU_BASE_URI = "https://gateway-mg-au.soimt.com/api.app/v1/"
 MG_TR_BASE_URI = "https://gateway-mg-tr.soimt.com/api.app/v1/"
+MG_TH_BASE_URI = "https://gateway-mg-th.soimt.com/api.app/v1/"
 MG_BR_BASE_URI = "https://gateway-mg-br.soimt.com/api.app/v1/"
 # From MG's own country lookup (opt-svc.soimt.com config/app, Dec 2026).
 MG_IL_BASE_URI = "https://gateway-mg-il.soimt.com/api.app/v1/"
@@ -30,7 +33,7 @@ class SaicApiConfiguration:  # pylint: disable=too-many-public-methods
         region: str = "eu",
         sms_delivery_delay: float = 3.0,
         read_timeout: float = 5.0,
-        device_app_id: str = "com.saicmotor.europecar",
+        device_app_id: str | None = None,
         *,
         push_token: str | None = None,
         push_device_suffix: str | None = None,
@@ -44,7 +47,10 @@ class SaicApiConfiguration:  # pylint: disable=too-many-public-methods
         self.__region = region
         self.__sms_delivery_delay = sms_delivery_delay
         self.__read_timeout = read_timeout
-        self.__device_app_id = device_app_id
+        # None for the region app's own (the EU app's, except in Thailand).
+        self.__device_app_id = (
+            device_app_id or login_format_for(region, tenant_id).device_app_id
+        )
         self.__push_token = push_token
         # What follows ``###`` in the deviceId when logging in with a push
         # token; None for the EU app's ``europecar`` (see push_binding).
@@ -69,6 +75,17 @@ class SaicApiConfiguration:  # pylint: disable=too-many-public-methods
         """Build the configuration for MG iSMART in Türkiye."""
         kwargs.setdefault("base_uri", MG_TR_BASE_URI)
         kwargs.setdefault("region", "tr")
+        return cls(username, password, **kwargs)
+
+    @classmethod
+    def mg_th(cls, username: str, password: str, **kwargs: Any) -> SaicApiConfiguration:
+        """Build the configuration for MG iSMART in Thailand.
+
+        The app only logs in with a phone number: pass
+        ``username_is_email=False`` and ``phone_country_code="66"``.
+        """
+        kwargs.setdefault("base_uri", MG_TH_BASE_URI)
+        kwargs.setdefault("region", "th")
         return cls(username, password, **kwargs)
 
     @classmethod

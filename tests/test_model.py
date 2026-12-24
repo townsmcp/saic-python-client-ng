@@ -79,6 +79,15 @@ class TestSaicApiConfiguration(unittest.TestCase):
             assert config.tenant_id == "459771"
             assert config.device_app_id == "com.saicmotor.europecar"
 
+    def test_mg_th_preset(self) -> None:
+        config = SaicApiConfiguration.mg_th("0812345678", "p")
+        assert config.base_uri == "https://gateway-mg-th.soimt.com/api.app/v1/"
+        assert config.region == "th"
+        assert config.tenant_id == "459771"
+        assert config.device_app_id == "com.saicmotor.ismartthai"
+        custom = SaicApiConfiguration.mg_th("0812345678", "p", device_app_id="x.y")
+        assert custom.device_app_id == "x.y"
+
     def test_mg_preset_overrides(self) -> None:
         config = SaicApiConfiguration.mg_au("u", "p", tenant_id="1", region="x")
         assert config.tenant_id == "1"
